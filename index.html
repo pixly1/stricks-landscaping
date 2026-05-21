@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strick's Landscaping — Middle Tennessee</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'gd': '#0a1a0c',
+            'gm': '#1a3a1a',
+            'ga': '#4ade80',
+            'wb': '#f5f2ed',
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script>
+
+  <style>
+    :root {
+      --gd: #0a1a0c;
+      --gm: #1a3a1a;
+      --ga: #4ade80;
+      --wb: #f5f2ed;
+      --nav-h: 80px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--gd); color: #111; overflow-x: hidden; margin: 0; }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset: 0; background: var(--gd);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      z-index: 9999;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-brand {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(0.8rem, 2vw, 1rem);
+      letter-spacing: 0.35em; color: rgba(74,222,128,0.6); text-transform: uppercase;
+    }
+    .loader-bar-track {
+      width: 200px; height: 1px;
+      background: rgba(255,255,255,0.07); position: relative; overflow: hidden;
+    }
+    #loader-bar {
+      position: absolute; inset: 0; width: 0%;
+      background: linear-gradient(90deg, var(--ga), #22c55e);
+      transition: width 0.1s linear;
+    }
+    #loader-percent {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.68rem; letter-spacing: 0.12em; color: rgba(255,255,255,0.3);
+    }
+
+    /* ── CANVAS ── */
+    #canvas-wrap {
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh;
+      z-index: 0; opacity: 0;
+      transition: opacity 0.9s ease;
+      pointer-events: none;
+    }
+    #canvas-wrap.visible { opacity: 1; }
+    #canvas { width: 100%; height: 100%; display: block; }
+
+    /* ── HERO OVERLAY ── */
+    #hero-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(0,0,0,0.90) 0%,
+        rgba(0,0,0,0.60) 28%,
+        rgba(0,0,0,0.15) 55%,
+        transparent 80%
+      );
+    }
+
+    /* ── HERO CONTENT (fixed at bottom-left) ── */
+    #hero-content {
+      position: fixed;
+      bottom: 8vh; left: 7vw;
+      z-index: 2; max-width: 580px;
+      pointer-events: auto;
+    }
+    .hero-label {
+      display: block; margin-bottom: 1rem;
+      font-size: 0.68rem; font-weight: 500; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--ga);
+    }
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3.5rem, 7vw, 7.5rem);
+      line-height: 0.93; color: #fff; margin: 0 0 1.2rem;
+      letter-spacing: 0.02em;
+    }
+    .hero-title em { font-style: normal; color: var(--ga); }
+    .hero-sub {
+      font-size: clamp(0.88rem, 1.2vw, 1rem); font-weight: 300;
+      color: rgba(255,255,255,0.75); max-width: 420px; margin: 0 0 2rem;
+      line-height: 1.65;
+    }
+    .hero-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+    /* ── SCROLL CONTAINER (drives canvas) ── */
+    #scroll-container {
+      position: relative; z-index: 5;
+      height: 400vh;
+    }
+
+    /* ── NAV ── */
+    .site-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      transition: background 0.35s ease, backdrop-filter 0.35s ease, border-color 0.35s ease;
+      border-bottom: 1px solid transparent;
+      height: var(--nav-h);
+    }
+    .site-nav.scrolled {
+      background: rgba(10, 26, 12, 0.93);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom-color: rgba(74,222,128,0.15);
+    }
+    .nav-inner {
+      max-width: 1320px; margin: 0 auto; height: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem;
+    }
+    .nav-logo img { height: 52px; width: auto; object-fit: contain; }
+    .nav-links { display: flex; gap: 2.2rem; list-style: none; margin: 0; padding: 0; }
+    .nav-links a {
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: rgba(255,255,255,0.7);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--ga); }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-phone {
+      font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.65);
+      text-decoration: none; letter-spacing: 0.05em; transition: color 0.2s;
+    }
+    .nav-phone:hover { color: var(--ga); }
+    .nav-cta {
+      background: var(--ga); color: #0a1a0c;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 0.55rem 1.25rem; border-radius: 4px;
+      text-decoration: none; transition: background 0.2s, transform 0.2s; white-space: nowrap;
+    }
+    .nav-cta:hover { background: #22c55e; transform: translateY(-1px); }
+    .nav-toggle {
+      display: none; flex-direction: column; gap: 5px; cursor: pointer;
+      background: none; border: none; padding: 4px;
+    }
+    .nav-toggle span { display: block; width: 24px; height: 2px; background: #fff; transition: all 0.25s; border-radius: 2px; }
+    .nav-toggle.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-toggle.open span:nth-child(2) { opacity: 0; }
+    .nav-toggle.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-menu {
+      display: none; position: fixed; top: var(--nav-h); left: 0; right: 0;
+      background: rgba(10,26,12,0.97); backdrop-filter: blur(20px);
+      flex-direction: column; padding: 1.5rem 2rem 2rem;
+      border-bottom: 1px solid rgba(74,222,128,0.15); z-index: 999;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-size: 1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(255,255,255,0.75); text-decoration: none; padding: 0.8rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05); transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--ga); }
+    .mobile-menu .mob-cta { margin-top: 1rem; background: var(--ga); color: #0a1a0c; text-align: center; border-radius: 4px; padding: 0.85rem; border-bottom: none; }
+
+    /* ── SITE SECTIONS (after animation) ── */
+    .site-sections { position: relative; z-index: 10; background: var(--gd); }
+
+    /* ── MARQUEE ── */
+    .marquee-section {
+      background: #050e06; overflow: hidden;
+      border-top: 1px solid rgba(74,222,128,0.1);
+      border-bottom: 1px solid rgba(74,222,128,0.1);
+    }
+    .marquee-row { overflow: hidden; padding: 0.7rem 0; border-bottom: 1px solid rgba(74,222,128,0.05); }
+    .marquee-row:last-child { border-bottom: none; }
+    .marquee-track { display: flex; width: max-content; animation: marquee-left 24s linear infinite; }
+    .marquee-track.rev { animation: marquee-right 28s linear infinite; }
+    .marquee-track span {
+      font-size: 0.68rem; font-weight: 600; letter-spacing: 0.2em;
+      text-transform: uppercase; color: rgba(232,240,232,0.45);
+      padding: 0 2rem; white-space: nowrap;
+    }
+    .marquee-track .accent { color: var(--ga); }
+    @keyframes marquee-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    @keyframes marquee-right { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+
+    /* ── SECTION LABELS ── */
+    .section-label {
+      font-size: 0.68rem; font-weight: 500; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--ga); display: block; margin-bottom: 1rem;
+    }
+    .section-heading {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.8rem, 5vw, 5.5rem);
+      line-height: 0.95; letter-spacing: 0.02em; margin: 0;
+    }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      background: var(--ga); color: #0a1a0c;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 0.85rem 2rem; border-radius: 4px; text-decoration: none;
+      transition: background 0.2s, transform 0.2s; display: inline-block;
+    }
+    .btn-primary:hover { background: #22c55e; transform: translateY(-2px); }
+    .btn-outline {
+      border: 1px solid rgba(255,255,255,0.4); color: #fff;
+      font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 0.85rem 2rem; border-radius: 4px; text-decoration: none; display: inline-block;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--ga); color: var(--ga); }
+    .btn-outline-dark {
+      border: 1px solid rgba(26,58,26,0.4); color: var(--gm);
+      font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 0.85rem 2rem; border-radius: 4px; text-decoration: none; display: inline-block;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-outline-dark:hover { border-color: var(--gm); color: var(--gm); }
+
+    /* ── METRICS ── */
+    .metric-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem, 5vw, 4.5rem);
+      color: var(--ga); line-height: 1;
+    }
+
+    /* ── REVEAL ── */
+    .reveal-item { opacity: 0; transform: translateY(28px); }
+
+    /* ── PAIN CARDS ── */
+    .pain-card {
+      border: 1px solid rgba(0,0,0,0.07); border-radius: 10px;
+      padding: 1.75rem; background: #fff;
+      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    }
+    .pain-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.08); border-color: rgba(74,222,128,0.3); }
+
+    /* ── SERVICE CARDS ── */
+    .service-card {
+      background: var(--gm); border: 1px solid rgba(74,222,128,0.1);
+      border-radius: 10px; padding: 1.75rem;
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+    .service-card:hover { transform: translateY(-5px); border-color: rgba(74,222,128,0.35); box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+
+    /* ── GALLERY GRID ── */
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .gallery-card {
+      position: relative; overflow: hidden; border-radius: 8px; background: #111;
+    }
+    .gallery-card img {
+      width: 100%; height: 260px; object-fit: cover; object-position: center; display: block;
+      transition: transform 0.5s ease;
+    }
+    .gallery-card:hover img { transform: scale(1.06); }
+
+    /* ── STEPS ── */
+    .step-line {
+      flex: 1; height: 2px;
+      background: linear-gradient(to right, var(--ga), rgba(74,222,128,0.1));
+      margin-top: 2.2rem; margin-left: -0.5rem; margin-right: -0.5rem;
+    }
+
+    /* ── FAQ ── */
+    .faq-item { border-bottom: 1px solid rgba(0,0,0,0.08); }
+    .faq-question {
+      width: 100%; background: none; border: none; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.2rem 0; text-align: left; font-family: 'Inter', sans-serif;
+    }
+    .faq-icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(74,222,128,0.3);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-left: 1rem;
+      transition: background 0.2s, border-color 0.2s;
+      color: var(--ga); font-size: 1.1rem; line-height: 1;
+    }
+    .faq-item.open .faq-icon { background: var(--ga); color: #0a1a0c; border-color: var(--ga); }
+    .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.38s ease; }
+    .faq-answer.open { max-height: 300px; }
+    .faq-answer-inner { padding-bottom: 1.2rem; font-size: 0.95rem; line-height: 1.7; color: #555; }
+
+    /* ── TESTIMONIAL ── */
+    .testi-card {
+      border: 1px solid rgba(0,0,0,0.07); border-radius: 10px; padding: 1.75rem; background: #fff;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .testi-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.07); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1024px) {
+      .nav-links { display: none; }
+      .nav-right .nav-phone { display: none; }
+      .nav-toggle { display: flex; }
+    }
+    @media (max-width: 768px) {
+      .gallery-grid { grid-template-columns: 1fr 1fr; }
+      .step-line { display: none; }
+      #hero-content { left: 5vw; right: 5vw; max-width: 100%; bottom: 6vh; }
+    }
+    @media (max-width: 480px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+      .nav-right .nav-cta { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     LOADER
+════════════════════════════════════════════════════ -->
+<div id="loader">
+  <div class="loader-brand">Strick's Landscaping</div>
+  <div class="loader-bar-track">
+    <div id="loader-bar"></div>
+  </div>
+  <div id="loader-percent">0%</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     STICKY NAV
+════════════════════════════════════════════════════ -->
+<header id="site-nav" class="site-nav">
+  <div class="nav-inner">
+    <a href="#hero" class="nav-logo">
+      <img src="Stricks landscaping logo.jpg" alt="Strick's Landscaping">
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#services">Services</a></li>
+      <li><a href="#gallery">Gallery</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+      <a href="tel:6152604633" class="nav-phone">615-260-4633</a>
+      <a href="#contact" class="nav-cta">Free Estimate</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#services">Services</a>
+  <a href="#gallery">Gallery</a>
+  <a href="#contact">Contact</a>
+  <a href="tel:6152604633">615-260-4633</a>
+  <a href="#contact" class="mob-cta">Get Free Estimate</a>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     CANVAS — full-screen, fixed (z-index 0)
+════════════════════════════════════════════════════ -->
+<div id="canvas-wrap">
+  <canvas id="canvas"></canvas>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     HERO OVERLAY — gradient dark bottom (z-index 1)
+════════════════════════════════════════════════════ -->
+<div id="hero-overlay"></div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     HERO CONTENT — fixed bottom-left (z-index 2)
+════════════════════════════════════════════════════ -->
+<div id="hero-content">
+  <span class="hero-label panel-el" style="opacity:0;transform:translateY(20px)">001 / Strick's Landscaping · Middle TN</span>
+  <h1 class="hero-title panel-el" style="opacity:0;transform:translateY(30px)">
+    OVERGROWN<br>TO <em>OUTSTANDING.</em>
+  </h1>
+  <p class="hero-sub panel-el" style="opacity:0;transform:translateY(20px)">
+    Professional lawn care and landscaping for Middle Tennessee homeowners who demand better.
+  </p>
+  <div class="hero-btns panel-el" style="opacity:0;transform:translateY(20px)">
+    <a href="#contact" class="btn-primary">Get Free Estimate</a>
+    <a href="#gallery" class="btn-outline">See Our Work</a>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SCROLL CONTAINER — drives canvas animation (z-index 5)
+════════════════════════════════════════════════════ -->
+<div id="scroll-container"></div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SITE SECTIONS — appear after animation
+════════════════════════════════════════════════════ -->
+<div class="site-sections" id="site-sections">
+
+  <!-- MARQUEE -->
+  <div class="marquee-section">
+    <div class="marquee-row">
+      <div class="marquee-track">
+        <span>LAWN CARE</span><span class="accent">·</span>
+        <span>MULCHING</span><span class="accent">·</span>
+        <span>TRIMMING</span><span class="accent">·</span>
+        <span>LEAF REMOVAL</span><span class="accent">·</span>
+        <span>SOD INSTALLATION</span><span class="accent">·</span>
+        <span>FREE ESTIMATES</span><span class="accent">·</span>
+        <span>MIDDLE TN</span><span class="accent">·</span>
+        <span>LAWN CARE</span><span class="accent">·</span>
+        <span>MULCHING</span><span class="accent">·</span>
+        <span>TRIMMING</span><span class="accent">·</span>
+        <span>LEAF REMOVAL</span><span class="accent">·</span>
+        <span>SOD INSTALLATION</span><span class="accent">·</span>
+        <span>FREE ESTIMATES</span><span class="accent">·</span>
+        <span>MIDDLE TN</span><span class="accent">·</span>
+      </div>
+    </div>
+    <div class="marquee-row">
+      <div class="marquee-track rev">
+        <span>STRICK'S LANDSCAPING</span><span class="accent">·</span>
+        <span>615-260-4633</span><span class="accent">·</span>
+        <span>MIDDLE TENNESSEE</span><span class="accent">·</span>
+        <span>LICENSED &amp; INSURED</span><span class="accent">·</span>
+        <span>5-STAR RATED</span><span class="accent">·</span>
+        <span>LOCALLY OWNED</span><span class="accent">·</span>
+        <span>STRICK'S LANDSCAPING</span><span class="accent">·</span>
+        <span>615-260-4633</span><span class="accent">·</span>
+        <span>MIDDLE TENNESSEE</span><span class="accent">·</span>
+        <span>LICENSED &amp; INSURED</span><span class="accent">·</span>
+        <span>5-STAR RATED</span><span class="accent">·</span>
+        <span>LOCALLY OWNED</span><span class="accent">·</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <section class="py-16 px-6" style="background: var(--gd);">
+    <div class="max-w-5xl mx-auto">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="reveal-item">
+          <div class="metric-num"><span class="metric-number" data-value="200">0</span><span style="color:var(--ga);font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,3.5vw,3.2rem)">+</span></div>
+          <div style="font-size:0.78rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,232,0.45);margin-top:0.4rem;">Yards Maintained</div>
+        </div>
+        <div class="reveal-item">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,5vw,4.5rem);color:var(--ga);line-height:1;">5★</div>
+          <div style="font-size:0.78rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,232,0.45);margin-top:0.4rem;">Google Rating</div>
+        </div>
+        <div class="reveal-item">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,5vw,4.5rem);color:var(--ga);line-height:1;">FREE</div>
+          <div style="font-size:0.78rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,232,0.45);margin-top:0.4rem;">Estimates</div>
+        </div>
+        <div class="reveal-item">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:clamp(1.8rem,3.2vw,2.8rem);color:var(--ga);line-height:1.1;letter-spacing:0.02em;">LICENSED &amp;<br>INSURED</div>
+          <div style="font-size:0.78rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,232,0.45);margin-top:0.4rem;">Peace of Mind</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="py-24 px-6" style="background: var(--wb);" id="problem">
+    <div class="max-w-6xl mx-auto">
+      <div class="max-w-2xl mb-16 reveal-item">
+        <span class="section-label" style="color:#2d5a2d;">001 / The Problem</span>
+        <h2 class="section-heading" style="color: var(--gm);">TIRED OF A YARD THAT NEVER LOOKS RIGHT?</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
+        <div class="pain-card reveal-item">
+          <div style="font-size:2rem;margin-bottom:1rem;">🌿</div>
+          <h3 style="font-size:1rem;font-weight:700;color:var(--gm);margin:0 0 0.5rem;">Overgrown &amp; Out of Control</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.6;margin:0;">Grass that's knee-high, hedges going wild, and beds full of weeds. It never ends.</p>
+        </div>
+        <div class="pain-card reveal-item">
+          <div style="font-size:2rem;margin-bottom:1rem;">⏰</div>
+          <h3 style="font-size:1rem;font-weight:700;color:var(--gm);margin:0 0 0.5rem;">Unreliable Crews</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.6;margin:0;">They say they'll show up Saturday. Saturday becomes Tuesday. Tuesday becomes never.</p>
+        </div>
+        <div class="pain-card reveal-item">
+          <div style="font-size:2rem;margin-bottom:1rem;">💸</div>
+          <h3 style="font-size:1rem;font-weight:700;color:var(--gm);margin:0 0 0.5rem;">Overpriced Quotes</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.6;margin:0;">You called three companies. Two ghosted you. One quoted you like you're building a resort.</p>
+        </div>
+        <div class="pain-card reveal-item">
+          <div style="font-size:2rem;margin-bottom:1rem;">🏚️</div>
+          <h3 style="font-size:1rem;font-weight:700;color:var(--gm);margin:0 0 0.5rem;">Embarrassing Curb Appeal</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.6;margin:0;">Your neighbors keep their yards immaculate. Yours is the one dragging down the whole street.</p>
+        </div>
+      </div>
+      <div class="reveal-item text-center">
+        <p style="font-family:'Bebas Neue',sans-serif;font-size:clamp(1.8rem,3vw,2.8rem);color:var(--gm);letter-spacing:0.04em;">There's a better way. →</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="py-24 px-6" style="background: var(--gm);" id="about">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <div>
+          <span class="section-label reveal-item">002 / About Strick's</span>
+          <h2 class="section-heading reveal-item" style="color:#fff;margin-bottom:1.5rem;">MIDDLE TN'S MOST<br>DEPENDABLE CREW.</h2>
+          <p class="reveal-item" style="font-size:1rem;color:rgba(232,240,232,0.72);line-height:1.75;margin-bottom:1.5rem;">Damascus Strickland started Strick's Landscaping the old-fashioned way — with a truck, a mower, and a commitment to showing up when he said he would. That was the whole pitch. Turns out, it was more than most of the competition could manage.</p>
+          <p class="reveal-item" style="font-size:1rem;color:rgba(232,240,232,0.72);line-height:1.75;margin-bottom:2.5rem;">Today, Strick's serves homeowners across Middle Tennessee. Same commitment, same work ethic, and a whole lot more capability.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 reveal-item">
+            <div>
+              <div style="width:36px;height:3px;background:var(--ga);margin-bottom:0.75rem;border-radius:2px;"></div>
+              <h4 style="font-size:0.85rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">HONEST PRICING</h4>
+              <p style="font-size:0.82rem;color:rgba(232,240,232,0.55);margin:0;line-height:1.55;">Fair quotes upfront. No surprise add-ons when the job's done.</p>
+            </div>
+            <div>
+              <div style="width:36px;height:3px;background:var(--ga);margin-bottom:0.75rem;border-radius:2px;"></div>
+              <h4 style="font-size:0.85rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">SHOWS UP ON TIME</h4>
+              <p style="font-size:0.82rem;color:rgba(232,240,232,0.55);margin:0;line-height:1.55;">We schedule it. We show up for it. Revolutionary concept, apparently.</p>
+            </div>
+            <div>
+              <div style="width:36px;height:3px;background:var(--ga);margin-bottom:0.75rem;border-radius:2px;"></div>
+              <h4 style="font-size:0.85rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">QUALITY WORK</h4>
+              <p style="font-size:0.82rem;color:rgba(232,240,232,0.55);margin:0;line-height:1.55;">Every edge, every bed, every blade. We don't leave until it's right.</p>
+            </div>
+          </div>
+        </div>
+        <div class="reveal-item flex flex-col items-center justify-center gap-6 text-center">
+          <img src="Stricks landscaping logo.jpg" alt="Strick's Landscaping" style="max-width:280px;width:100%;object-fit:contain;filter:drop-shadow(0 0 40px rgba(74,222,128,0.18));">
+          <a href="#contact" class="btn-primary">Get Your Free Estimate</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="py-24 px-6" style="background: var(--wb);" id="services">
+    <div class="max-w-6xl mx-auto">
+      <div class="max-w-2xl mb-14 reveal-item">
+        <span class="section-label" style="color:#2d5a2d;">003 / Services</span>
+        <h2 class="section-heading" style="color: var(--gm);">EVERYTHING YOUR<br>YARD NEEDS.</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">🌱</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Lawn Mowing &amp; Maintenance</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">Regular cuts, clean edges, and consistent scheduling that keeps your yard looking sharp all season.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">🍂</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Mulching &amp; Bed Cleanup</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">Fresh mulch, clean beds, and trimmed edges that give your landscape a polished, finished look.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">✂️</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Hedge &amp; Shrub Trimming</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">Precise shaping and trimming that keeps your shrubs and hedges neat, healthy, and defined.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">🍁</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Leaf Removal</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">Full seasonal cleanup that clears your yard of leaves and debris so your lawn can breathe and stay healthy.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">🌿</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Sod Installation</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">From bare dirt to beautiful lawn. We prep, lay, and set you up with the thick, healthy grass you've been waiting for.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+        <div class="service-card reveal-item">
+          <div style="font-size:2.2rem;margin-bottom:1rem;">🏡</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:0.04em;margin:0 0 0.5rem;">Landscaping Design</h3>
+          <p style="font-size:0.88rem;color:rgba(232,240,232,0.62);line-height:1.65;margin:0 0 1.2rem;">Custom layouts, plant selection, and bed design that turn your yard into an intentional, impressive outdoor space.</p>
+          <a href="#contact" style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ga);text-decoration:none;">Get a Quote →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOB GALLERY -->
+  <section class="py-24 px-6" style="background:#fff;" id="gallery">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-12 reveal-item">
+        <span class="section-label">004 / The Work</span>
+        <h2 class="section-heading" style="color: var(--gm);">JOB GALLERY.</h2>
+        <p style="font-size:0.95rem;color:#666;margin-top:0.75rem;max-width:480px;line-height:1.65;">Real yards. Real results. Every photo is a job completed by Strick's Landscaping right here in Middle Tennessee.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- Direct high-res job photos -->
+        <div class="gallery-card reveal-item"><img src="IMG_1462.png" alt="Yard maintenance"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1463.png" alt="Lawn care"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1464.png" alt="Mulching and beds"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1465.png" alt="Tree mulch bed"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1466.png" alt="Manicured yard"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1467.png" alt="Yard cleanup"></div>
+        <div class="gallery-card reveal-item"><img src="IMG_1468.png" alt="Residential landscaping"></div>
+        <!-- Yard photo from FB screenshot -->
+        <div class="gallery-card reveal-item"><img src="cropped/crop_01.jpg" alt="Residential yard" style="object-position: center 20%;"></div>
+        <!-- Cropped job photos from FB grid -->
+        <div class="gallery-card reveal-item"><img src="cropped/crop_02.jpg" alt="Fence and lawn"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_03.jpg" alt="Landscaping work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_04.jpg" alt="Yard project"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_05.jpg" alt="Fence installation"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_06.jpg" alt="Lawn maintenance"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_07.jpg" alt="Landscaping job"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_08.jpg" alt="Yard work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_09.jpg" alt="Tree and fence"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_10.jpg" alt="Landscaping result"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_11.jpg" alt="Yard project"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_12.jpg" alt="Lawn care"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_13.jpg" alt="Landscaping job"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_14.jpg" alt="Mulch beds"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_15.jpg" alt="Landscaping work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_16.jpg" alt="Yard maintenance"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_17.jpg" alt="Landscaping project"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_18.jpg" alt="Lawn care"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_19.jpg" alt="Yard job"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_20.jpg" alt="Landscaping result"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_21.jpg" alt="Yard work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_22.jpg" alt="Sod and dirt work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_23.jpg" alt="Landscaping job"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_24.jpg" alt="Yard project"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_25.jpg" alt="Lawn maintenance"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_26.jpg" alt="Landscaping work"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_27.jpg" alt="Yard care"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_28.jpg" alt="Landscaping project"></div>
+        <div class="gallery-card reveal-item"><img src="cropped/crop_29.jpg" alt="Yard job"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="py-24 px-6" style="background: var(--wb);" id="how-it-works">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-16 reveal-item">
+        <span class="section-label" style="color:#2d5a2d;">005 / How It Works</span>
+        <h2 class="section-heading" style="color: var(--gm);">THREE STEPS TO A<br>BETTER YARD.</h2>
+      </div>
+      <div class="flex flex-col md:flex-row items-start md:items-center gap-0 md:gap-4 reveal-item">
+        <div class="flex-1 text-center px-4 pb-10 md:pb-0">
+          <div style="width:64px;height:64px;border-radius:50%;background:var(--ga);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#0a1a0c;">01</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;color:var(--gm);margin:0 0 0.6rem;">CALL OR REQUEST</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.65;max-width:240px;margin:0 auto;">Call us at 615-260-4633 or fill out the contact form. We'll get back to you same day.</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="flex-1 text-center px-4 pb-10 md:pb-0">
+          <div style="width:64px;height:64px;border-radius:50%;background:var(--ga);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#0a1a0c;">02</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;color:var(--gm);margin:0 0 0.6rem;">WE ASSESS &amp; QUOTE</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.65;max-width:240px;margin:0 auto;">We come out, walk your yard, and give you a clear, honest quote. No fluff. No upselling.</p>
+        </div>
+        <div class="step-line" style="background:linear-gradient(to right, rgba(74,222,128,0.1), var(--ga));"></div>
+        <div class="flex-1 text-center px-4">
+          <div style="width:64px;height:64px;border-radius:50%;background:var(--ga);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#0a1a0c;">03</div>
+          <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;color:var(--gm);margin:0 0 0.6rem;">WE SHOW UP &amp; TRANSFORM</h3>
+          <p style="font-size:0.88rem;color:#666;line-height:1.65;max-width:240px;margin:0 auto;">We arrive on schedule, do the work right, and leave your yard looking like it belongs on a magazine cover.</p>
+        </div>
+      </div>
+      <div class="text-center mt-14 reveal-item">
+        <a href="#contact" class="btn-primary" style="font-size:0.85rem;padding:1rem 2.5rem;">Start With a Free Estimate</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- RISK REVERSAL -->
+  <section class="py-24 px-6" style="background: var(--gm);" id="risk">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="reveal-item" style="margin-bottom:1.5rem;">
+        <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin:0 auto;">
+          <path d="M36 4L8 16V36C8 52 20 64 36 68C52 64 64 52 64 36V16L36 4Z" fill="rgba(74,222,128,0.1)" stroke="#4ade80" stroke-width="2"/>
+          <path d="M24 36L32 44L48 28" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="section-label reveal-item">006 / Our Promise</span>
+      <h2 class="section-heading reveal-item" style="color:#fff;margin-bottom:1.5rem;">TRY IT<br>RISK-FREE.</h2>
+      <p class="reveal-item" style="font-size:1rem;color:rgba(232,240,232,0.68);max-width:560px;margin:0 auto 3rem;line-height:1.75;">Your first estimate is completely free. No pressure, no commitment, no gotchas. If you're not satisfied with the work, we'll come back and make it right — no charge.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 reveal-item">
+        <div style="padding:1.5rem;border:1px solid rgba(74,222,128,0.12);border-radius:8px;background:rgba(74,222,128,0.04);">
+          <div style="font-size:1.8rem;margin-bottom:0.75rem;">🆓</div>
+          <h4 style="font-size:0.9rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">FREE ESTIMATE</h4>
+          <p style="font-size:0.82rem;color:rgba(232,240,232,0.5);margin:0;line-height:1.6;">No cost to see exactly what your yard needs and what it'll run you.</p>
+        </div>
+        <div style="padding:1.5rem;border:1px solid rgba(74,222,128,0.12);border-radius:8px;background:rgba(74,222,128,0.04);">
+          <div style="font-size:1.8rem;margin-bottom:0.75rem;">💯</div>
+          <h4 style="font-size:0.9rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">SATISFACTION GUARANTEE</h4>
+          <p style="font-size:0.82rem;color:rgba(232,240,232,0.5);margin:0;line-height:1.6;">Not happy with the result? We come back and fix it. Simple as that.</p>
+        </div>
+        <div style="padding:1.5rem;border:1px solid rgba(74,222,128,0.12);border-radius:8px;background:rgba(74,222,128,0.04);">
+          <div style="font-size:1.8rem;margin-bottom:0.75rem;">🛡️</div>
+          <h4 style="font-size:0.9rem;font-weight:700;color:#fff;margin:0 0 0.4rem;letter-spacing:0.05em;">LICENSED &amp; INSURED</h4>
+          <p style="font-size:0.82rem;color:rgba(232,240,232,0.5);margin:0;line-height:1.6;">Fully licensed and insured in Tennessee. Your property is protected.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-24 px-6" style="background:#fff;" id="faq">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-14 reveal-item">
+        <span class="section-label">008 / FAQ</span>
+        <h2 class="section-heading" style="color: var(--gm);">QUESTIONS?<br>WE'VE GOT ANSWERS.</h2>
+      </div>
+      <div id="faq-list" class="reveal-item">
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">Where do you service?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">We serve homeowners throughout Middle Tennessee, including Murfreesboro, Smyrna, LaVergne, Nashville, and surrounding areas. Not sure if you're in our zone? Give us a call at 615-260-4633.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">Do I have to sign a contract?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">Nope. No contracts, no commitments, no fine print. You can book us once or set up regular service — totally your call. We earn your business every single visit.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">How do you determine your pricing?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">Pricing is based on your property size, the services you need, and the current condition of your yard. Every property is different, which is why we come out and see it before quoting — no guesswork, no surprises.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">How quickly can you get started?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">We typically schedule estimates within 24–48 hours. Availability for actual service depends on our current schedule, but we'll give you a realistic timeline when we talk.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">What if I'm not happy with the result?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">We stand behind our work. If something doesn't look right, let us know and we'll come back and fix it — no charge. We're not done until you're satisfied.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question"><span style="font-size:0.95rem;font-weight:600;color:var(--gm);">What's included in a standard mow?</span><span class="faq-icon">+</span></button>
+          <div class="faq-answer"><div class="faq-answer-inner">A standard mow includes cutting the grass to a clean, even height, edging along driveways, walkways, and curbs, and blowing off hard surfaces before we leave. We leave your yard looking neat, not just cut.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="py-28 px-6" style="background: var(--gd); position:relative; overflow:hidden;" id="contact">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%, rgba(74,222,128,0.05) 0%, transparent 60%);pointer-events:none;"></div>
+    <div class="max-w-3xl mx-auto text-center" style="position:relative;z-index:1;">
+      <span class="section-label reveal-item">009 / Get Started</span>
+      <h2 class="section-heading reveal-item" style="color:#fff;font-size:clamp(3rem,7vw,7rem);margin-bottom:0.5rem;">YOUR YARD.<br>DONE RIGHT.</h2>
+      <p class="reveal-item" style="font-size:1rem;color:rgba(232,240,232,0.6);margin-bottom:1rem;line-height:1.7;">No commitment required. Just a free conversation about what your yard needs.</p>
+      <a href="tel:6152604633" class="reveal-item" style="display:block;font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,6vw,5rem);color:var(--ga);letter-spacing:0.08em;text-decoration:none;margin:1rem 0 2rem;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">615-260-4633</a>
+      <div class="reveal-item">
+        <a href="mailto:dstrickland615@icloud.com" class="btn-primary" style="margin-right:1rem;margin-bottom:0.75rem;">Send a Message</a>
+        <a href="tel:6152604633" class="btn-outline" style="margin-bottom:0.75rem;">Call Now</a>
+      </div>
+      <p class="reveal-item" style="font-size:0.78rem;color:rgba(232,240,232,0.25);margin-top:1.5rem;letter-spacing:0.08em;text-transform:uppercase;">Free estimates · No contracts · Middle Tennessee</p>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer style="background:#040d05;padding:3rem 1.5rem 2rem;border-top:1px solid rgba(74,222,128,0.06);">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+        <div>
+          <img src="Stricks landscaping logo.jpg" alt="Strick's Landscaping" style="height:56px;object-fit:contain;margin-bottom:1rem;">
+          <p style="font-size:0.82rem;color:rgba(232,240,232,0.35);line-height:1.65;max-width:220px;">Premium lawn care and landscaping for Middle Tennessee homeowners.</p>
+        </div>
+        <div>
+          <h4 style="font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:rgba(232,240,232,0.4);margin:0 0 1rem;">Services</h4>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.5rem;">
+            <li><a href="#services" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Lawn Mowing</a></li>
+            <li><a href="#services" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Mulching &amp; Beds</a></li>
+            <li><a href="#services" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Hedge Trimming</a></li>
+            <li><a href="#services" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Leaf Removal</a></li>
+            <li><a href="#services" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Sod Installation</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 style="font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:rgba(232,240,232,0.4);margin:0 0 1rem;">Quick Links</h4>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.5rem;">
+            <li><a href="#gallery" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Gallery</a></li>
+            <li><a href="#how-it-works" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">How It Works</a></li>
+            <li><a href="#faq" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">FAQ</a></li>
+            <li><a href="#contact" style="font-size:0.85rem;color:rgba(232,240,232,0.45);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 style="font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:rgba(232,240,232,0.4);margin:0 0 1rem;">Contact</h4>
+          <div style="display:flex;flex-direction:column;gap:0.6rem;">
+            <a href="tel:6152604633" style="font-size:0.88rem;color:rgba(232,240,232,0.55);text-decoration:none;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.55)'">📞 615-260-4633</a>
+            <a href="mailto:dstrickland615@icloud.com" style="font-size:0.82rem;color:rgba(232,240,232,0.45);text-decoration:none;word-break:break-all;" onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(232,240,232,0.45)'">✉ dstrickland615@icloud.com</a>
+            <div style="font-size:0.85rem;color:rgba(232,240,232,0.45);">📍 Middle Tennessee</div>
+            <div style="margin-top:0.5rem;">
+              <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,232,0.3);margin-bottom:0.35rem;">Service Area</div>
+              <div style="font-size:0.8rem;color:rgba(232,240,232,0.4);line-height:1.6;">Murfreesboro · Smyrna<br>LaVergne · Nashville<br>Surrounding Areas</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.04);padding-top:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+        <div style="font-size:0.75rem;color:rgba(232,240,232,0.18);">© 2025 Strick's Landscaping. All rights reserved.</div>
+        <div style="font-size:0.72rem;color:rgba(232,240,232,0.18);letter-spacing:0.04em;">Built by Patterson Tech Web Services</div>
+      </div>
+    </div>
+  </footer>
+
+</div><!-- /.site-sections -->
+
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  "use strict";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ── Config ─────────────────────────────────────────────
+  const FRAME_COUNT = 151;
+  const FRAME_SPEED = 1.0;
+  const FIRST_BATCH = 15;
+  const IMG_EXT = "jpg";
+
+  // ── State ───────────────────────────────────────────────
+  let frames = new Array(FRAME_COUNT).fill(null);
+  let currentFrame = 0;
+  let bgColor = "#0a1a0c";
+  let lenis;
+  let canvasReady = false;
+
+  // ── DOM ─────────────────────────────────────────────────
+  const loader      = document.getElementById("loader");
+  const loaderBar   = document.getElementById("loader-bar");
+  const loaderPct   = document.getElementById("loader-percent");
+  const canvasWrap  = document.getElementById("canvas-wrap");
+  const canvas      = document.getElementById("canvas");
+  const ctx         = canvas.getContext("2d");
+  const scrollCont  = document.getElementById("scroll-container");
+  const heroContent = document.getElementById("hero-content");
+  const heroOverlay = document.getElementById("hero-overlay");
+  const nav         = document.getElementById("site-nav");
+
+  // ── Canvas sizing ───────────────────────────────────────
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width  = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width  = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+    if (canvasReady) drawFrame(currentFrame);
+  }
+  window.addEventListener("resize", sizeCanvas);
+  sizeCanvas();
+
+  // ── Frame drawing ───────────────────────────────────────
+  function sampleBgColor(img) {
+    const tmp = document.createElement("canvas");
+    tmp.width = 4; tmp.height = 4;
+    const tc = tmp.getContext("2d");
+    tc.drawImage(img, 0, 0, 4, 4);
+    const d = tc.getImageData(0, 0, 1, 1).data;
+    return `rgb(${d[0]},${d[1]},${d[2]})`;
+  }
+
+  function drawFrame(index) {
+    const img = frames[index];
+    if (!img || !img.complete) return;
+    const cw = window.innerWidth;
+    const ch = window.innerHeight;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const scale = Math.max(cw / iw, ch / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (cw - dw) / 2;
+    const dy = (ch - dh) / 2;
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  // ── Frame loader ────────────────────────────────────────
+  function framePath(i) {
+    return `frames/frame_${String(i).padStart(4, "0")}.${IMG_EXT}`;
+  }
+
+  let loaded = 0;
+  function loadImage(index) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => { frames[index] = img; resolve(img); };
+      img.onerror = () => resolve(null);
+      img.src = framePath(index + 1);
+    });
+  }
+
+  function updateProgress() {
+    loaded++;
+    const pct = Math.round((loaded / FRAME_COUNT) * 100);
+    loaderBar.style.width = pct + "%";
+    loaderPct.textContent = pct + "%";
+  }
+
+  async function preloadFrames() {
+    const firstBatch = [];
+    for (let i = 0; i < Math.min(FIRST_BATCH, FRAME_COUNT); i++) {
+      firstBatch.push(loadImage(i).then((img) => { updateProgress(); return img; }));
+    }
+    await Promise.all(firstBatch);
+
+    if (frames[0]) bgColor = sampleBgColor(frames[0]);
+    drawFrame(0);
+    canvasReady = true;
+
+    const rest = [];
+    for (let i = FIRST_BATCH; i < FRAME_COUNT; i++) {
+      rest.push(loadImage(i).then((img) => { updateProgress(); return img; }));
+    }
+    await Promise.all(rest);
+
+    hideLoader();
+  }
+
+  function hideLoader() {
+    loader.classList.add("hidden");
+    canvasWrap.classList.add("visible");
+    initSite();
+  }
+
+  // ── Lenis ───────────────────────────────────────────────
+  function initLenis() {
+    lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  // ── Nav ─────────────────────────────────────────────────
+  function initNavbar() {
+    ScrollTrigger.create({
+      start: "90px top",
+      onEnter: () => nav.classList.add("scrolled"),
+      onLeaveBack: () => nav.classList.remove("scrolled"),
+    });
+
+    const toggle = document.getElementById("nav-toggle");
+    const mobileMenu = document.getElementById("mobile-menu");
+    toggle.addEventListener("click", () => {
+      const open = mobileMenu.classList.toggle("open");
+      toggle.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open);
+    });
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        mobileMenu.classList.remove("open");
+        toggle.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  // ── Hero entrance ────────────────────────────────────────
+  function initHero() {
+    const els = document.querySelectorAll(".panel-el");
+    gsap.to(els, {
+      opacity: 1, y: 0,
+      duration: 1, stagger: 0.15, delay: 0.3,
+      ease: "power3.out",
+    });
+  }
+
+  // ── Frame scrubbing ──────────────────────────────────────
+  function initFrameAnimation() {
+    ScrollTrigger.create({
+      trigger: scrollCont,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: true,
+      onUpdate: (self) => {
+        const accelerated = Math.min(self.progress * FRAME_SPEED, 1);
+        const index = Math.min(
+          Math.floor(accelerated * FRAME_COUNT),
+          FRAME_COUNT - 1
+        );
+        if (index !== currentFrame) {
+          currentFrame = index;
+          if (index % 15 === 0 && frames[index]) {
+            bgColor = sampleBgColor(frames[index]);
+          }
+          requestAnimationFrame(() => drawFrame(currentFrame));
+        }
+      },
+    });
+  }
+
+  // ── Hero fade-out when animation zone ends ───────────────
+  function initHeroFade() {
+    ScrollTrigger.create({
+      trigger: scrollCont,
+      start: "bottom 80%",
+      end: "bottom top",
+      onEnter: () => {
+        gsap.to([heroContent, heroOverlay], { opacity: 0, duration: 0.6, ease: "power2.in" });
+      },
+      onLeaveBack: () => {
+        gsap.to([heroContent, heroOverlay], { opacity: 1, duration: 0.5, ease: "power2.out" });
+      },
+    });
+  }
+
+  // ── Scroll reveals ───────────────────────────────────────
+  function initRevealAnimations() {
+    const delays = [0, 0.08, 0.16, 0.24, 0.32, 0.4];
+    document.querySelectorAll(".reveal-item").forEach((item) => {
+      const siblings = item.parentElement
+        ? Array.from(item.parentElement.querySelectorAll(".reveal-item"))
+        : [];
+      const idx = siblings.indexOf(item);
+      const delay = delays[Math.min(idx, delays.length - 1)];
+      ScrollTrigger.create({
+        trigger: item, start: "top 88%", once: true,
+        onEnter: () => {
+          gsap.to(item, { opacity: 1, y: 0, duration: 0.8, delay, ease: "power3.out" });
+        },
+      });
+    });
+  }
+
+  // ── Metric counters ──────────────────────────────────────
+  function initMetricCounters() {
+    document.querySelectorAll(".metric-number").forEach((el) => {
+      const target = parseFloat(el.dataset.value);
+      if (isNaN(target)) return;
+      ScrollTrigger.create({
+        trigger: el, start: "top 85%", once: true,
+        onEnter: () => {
+          gsap.fromTo(el,
+            { textContent: 0 },
+            {
+              textContent: target, duration: 1.8, ease: "power1.out",
+              snap: { textContent: 1 },
+              onUpdate() { el.textContent = Math.round(gsap.getProperty(el, "textContent")); },
+            }
+          );
+        },
+      });
+    });
+  }
+
+  // ── FAQ accordion ────────────────────────────────────────
+  function initFAQ() {
+    document.querySelectorAll(".faq-item").forEach((item) => {
+      const btn    = item.querySelector(".faq-question");
+      const answer = item.querySelector(".faq-answer");
+      const icon   = item.querySelector(".faq-icon");
+      btn.addEventListener("click", () => {
+        const isOpen = item.classList.contains("open");
+        document.querySelectorAll(".faq-item").forEach((i) => {
+          i.classList.remove("open");
+          i.querySelector(".faq-answer").classList.remove("open");
+          i.querySelector(".faq-icon").textContent = "+";
+        });
+        if (!isOpen) {
+          item.classList.add("open");
+          answer.classList.add("open");
+          icon.textContent = "−";
+        }
+      });
+    });
+  }
+
+  // ── Anchor scroll ────────────────────────────────────────
+  function initAnchorScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const target = document.querySelector(link.getAttribute("href"));
+        if (target && lenis) {
+          e.preventDefault();
+          lenis.scrollTo(target, { offset: -80, duration: 1.5 });
+        }
+      });
+    });
+  }
+
+  // ── Main init ────────────────────────────────────────────
+  function initSite() {
+    initLenis();
+    initNavbar();
+    initHero();
+    initFrameAnimation();
+    initHeroFade();
+    initRevealAnimations();
+    initMetricCounters();
+    initFAQ();
+    initAnchorScroll();
+    ScrollTrigger.refresh();
+  }
+
+  // ── Boot ─────────────────────────────────────────────────
+  preloadFrames();
+})();
+</script>
+
+</body>
+</html>
